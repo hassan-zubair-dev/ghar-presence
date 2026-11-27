@@ -1,32 +1,68 @@
-# Ghar Presence — apna system (bina node, bina chip)
+![Ghar Presence](banner.png)
 
-## Ye kya karta hai
-Laptop se ghar ke WiFi pe connected devices check karta hai aur batata hai
-**kaun ghar pe hai**. Koi chip, koi node, koi camera nahi chahiye.
+<div align="center">
 
-## Ye kya NAHI karta
-- Ye **nahi** batata ke koi kis kamre me hai — wo bina node ke mumkin nahi.
-- Ye nahi batata ke koi hil raha hai, saans kaisi hai, ya gir gaya hai.
-- Sirf ye batata hai: is shakhs ka phone WiFi pe hai = wo ghar pe hai.
+# 🏠 Ghar Presence
 
-## Chalane ka tareeqa (laptop pe)
-1. Python 3 install karo (python.org se) — agar pehle se hai to skip.
-2. Ye folder laptop me copy karo.
-3. `start.bat` pe double-click karo (ya terminal me `python presence.py`).
-4. Browser me kholo: **http://localhost:8000**
+**WiFi se kaun ghar pe hai — bina chip, bina node, bina camera ke**
 
-## Pehli baar setup
-1. Dashboard pe **Anjan Devices** me jo MAC address dikhen, wo tumhare ghar
-   ke phone hain.
-2. `devices.json` kholo, har MAC ke saamne naam likh do, misal:
-   `"mac": "aa:bb:cc:dd:ee:ff", "name": "Hassan ka phone"`
-3. Save karo — agle scan (1 minute) me naam dashboard pe aajaye ga.
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Windows-Laptop-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+![No Chip](https://img.shields.io/badge/No_Chip-Needed-22c55e?style=for-the-badge)
+![No Camera](https://img.shields.io/badge/No_Camera-Privacy-22c55e?style=for-the-badge)
 
-## Zaroori baatein
-- Laptop **on** aur **ghar ke WiFi pe** ho to hi chalega. Laptop band = system band.
-- Har 60 second me khud check karta hai. "Abhi Check Karo" button se foran check.
-- Phone ka MAC: ghar ke WiFi ke liye har phone ka ek fixed "private address"
-  hota hai — wo nahi badalta. Agar koi phone baar baar anjan dikhe to uska
-  MAC dobara likh do.
-- Sirf wo log dikhen ge jin ka phone WiFi pe connected ho. Phone ka WiFi
-  band ho to wo "Bahar" dikhe ga.
+</div>
+
+---
+
+## ✨ Ye kya karta hai
+
+|  |  |
+|---|---|
+| 🏠 | Laptop se ghar ke WiFi pe connected phone check karta hai |
+| ✅ | Batata hai **kaun ghar pe hai** — naam ke saath |
+| 🔄 | Har 60 second me khud check karta hai |
+| 🌐 | Dashboard browser me: `http://localhost:8000` |
+
+## ❌ Ye kya NAHI karta
+
+- **Kis kamre me** koi hai — ye nahi batata (wo bina node ke mumkin nahi)
+- Saans, heartbeat ya girna — ye nahi pakarta
+- Sirf ye batata hai: phone WiFi pe hai = shakhs ghar pe hai
+
+## 🚀 Chalane ka tareeqa
+
+```bash
+# 1. Python 3 install karo (python.org se)
+# 2. Ye folder laptop me copy karo
+# 3. start.bat pe double-click karo (ya terminal me:)
+python presence.py
+# 4. Browser me kholo:
+http://localhost:8000
+```
+
+## ⚙️ Pehli baar setup
+
+1. Dashboard pe **Anjan Devices** me jo MAC address dikhen, wo tumhare ghar ke phone hain
+2. `devices.json` kholo, har MAC ke saamne naam likh do:
+
+```json
+{"mac": "aa:bb:cc:dd:ee:ff", "name": "Hassan ka phone"}
+```
+
+3. Save karo — agle scan (1 minute) me naam dashboard pe aajaye ga
+
+## 📋 Zaroori baatein
+
+- 💻 Laptop **on** aur **ghar ke WiFi pe** ho to hi chalega — laptop band = system band
+- 📱 Sirf wo log dikhen ge jin ka phone WiFi pe connected ho
+- 🔒 Phone ka MAC ghar ke WiFi ke liye fixed rehta hai — baar baar nahi badalta
+- 🆓 Koi kharcha nahi — na chip, na node, na koi subscription
+
+---
+
+<div align="center">
+
+**Apna system, apne ghar ke liye 🏠**
+
+</div>
