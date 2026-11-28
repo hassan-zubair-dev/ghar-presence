@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import socket
+import statistics
 import subprocess
 import threading
 import time
@@ -24,12 +25,90 @@ SCAN_INTERVAL = 60          # har 60 second me dobara check
 HOME_TIMEOUT = 180          # 3 minute se nazar na aaye to "Bahar"
 PORT = 8000
 
-state = {"last_scan": None, "devices": [], "unknown": []}
+state = {"last_scan": None, "devices": [], "unknown": [],
+         "motion": {"signal": None, "moving": False, "last_motion": None,
+                    "samples": 0, "error": None}}
 state_lock = threading.Lock()
+MOTION_WINDOW = 20      # aakhri 20 sample (20 second)
+MOTION_THRESHOLD = 4    # signal me itna farq = harkat (%, ya dBm Linux pe)
 
 
 def log(msg):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def read_signal():
+    """Laptop ke WiFi signal ki taqat. Windows: netsh (%), Linux: iw/iwconfig (dBm).
+    Koi WiFi interface na mile to None."""
+    system = platform.system()
+    try:
+        if system == "Windows":
+            out = subprocess.run(["netsh", "wlan", "show", "interfaces"],
+                                 capture_output=True, text=True,
+                                 timeout=10).stdout
+            m = re.search(r"Signal\s*:\s*(\d+)\s*%", out)
+            if m:
+                return float(m.group(1))
+        else:
+            # iw dev <iface> link
+            try:
+                devs = subprocess.run(["iw", "dev"], capture_output=True,
+                                      text=True, timeout=10).stdout
+                ifaces = re.findall(r"Interface\s+(\S+)", devs)
+            except FileNotFoundError:
+                ifaces = []
+            for iface in ifaces:
+                try:
+                    out = subprocess.run(["iw", "dev", iface, "link"],
+                                         capture_output=True, text=True,
+                                         timeout=10).stdout
+                    m = re.search(r"signal:\s*(-?\d+)\s*dBm", out)
+                    if m:
+                        return float(m.group(1))
+                except Exception:
+                    continue
+            # fallback: iwconfig
+            try:
+                out = subprocess.run(["iwconfig"], capture_output=True,
+                                     text=True, timeout=10).stdout
+                m = re.search(r"Signal level[=:]\s*(-?\d+)\s*dBm", out)
+                if m:
+                    return float(m.group(1))
+            except FileNotFoundError:
+                pass
+    except Exception as e:
+        return None
+    return None
+
+
+def motion_loop():
+    samples = []
+    while True:
+        try:
+            sig = read_signal()
+            now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            with state_lock:
+                m = state["motion"]
+                if sig is None:
+                    m["signal"] = None
+                    m["error"] = "WiFi signal nahi mila"
+                    m["samples"] = 0
+                else:
+                    m["signal"] = sig
+                    m["error"] = None
+                    samples.append(sig)
+                    samples = samples[-MOTION_WINDOW:]
+                    m["samples"] = len(samples)
+                    if len(samples) >= 5:
+                        spread = max(samples) - min(samples)
+                        if spread >= MOTION_THRESHOLD:
+                            m["moving"] = True
+                            m["last_motion"] = now_s
+                        else:
+                            m["moving"] = False
+        except Exception:
+            pass
+        time.sleep(1)
 
 
 def load_devices():
@@ -150,7 +229,9 @@ def do_scan():
     try:
         with open(STATUS_FILE, "w", encoding="utf-8") as f:
             json.dump({"last_scan": now_s, "devices": state["devices"],
-                       "unknown": unknown}, f, ensure_ascii=False, indent=2)
+                       "unknown": unknown,
+                       "motion": {k: v for k, v in state["motion"].items()}},
+                      f, ensure_ascii=False, indent=2)
     except Exception:
         pass
     log(f"Scan khatam: {len(devices)} pehchane, {len(unknown)} anjan device.")
@@ -180,6 +261,7 @@ padding:10px 18px;border-radius:8px;font-size:16px;cursor:pointer}
 <div class="small">Kaun ghar pe hai — WiFi se (bina node, bina chip)</div>
 <div class="small" id="scan"></div>
 <button onclick="scan()">Abhi Check Karo</button>
+<div class="card" id="motioncard"><div class="name">&#128099; Motion Detection</div><div class="st" id="motion">Load ho raha hai...</div><div class="small" id="motsig"></div></div>
 <div id="list"></div>
 <h2>Anjan Devices</h2>
 <div class="small">In ko pehchan ke devices.json me naam likh do, phir ye bhi list me aayen ge.</div>
@@ -188,6 +270,17 @@ padding:10px 18px;border-radius:8px;font-size:16px;cursor:pointer}
 async function load(){
   const r = await fetch('/api/status'); const j = await r.json();
   document.getElementById('scan').textContent = 'Aakhri check: ' + (j.last_scan || '-');
+  const mo = j.motion || {};
+  const mc = document.getElementById('motioncard');
+  if (mo.error) {
+    document.getElementById('motion').textContent = '&#9888;&#65039; ' + mo.error;
+    document.getElementById('motsig').textContent = '';
+    mc.className = 'card away';
+  } else {
+    document.getElementById('motion').textContent = mo.moving ? '&#128680; Harkat hai — koi hil raha hai!' : '&#9989; Sab khamosh — koi harkat nahi';
+    document.getElementById('motsig').textContent = 'Signal: ' + (mo.signal !== null ? mo.signal : '-') + ' &nbsp; Aakhri harkat: ' + (mo.last_motion || 'abhi tak nahi');
+    mc.className = 'card ' + (mo.moving ? 'home' : 'away');
+  }
   const now = Date.now();
   let html = '';
   for (const d of j.devices){
@@ -216,7 +309,8 @@ class Handler(BaseHTTPRequestHandler):
             with state_lock:
                 payload = {"last_scan": state["last_scan"],
                            "devices": state["devices"],
-                           "unknown": state["unknown"]}
+                           "unknown": state["unknown"],
+                           "motion": state["motion"]}
             body = json.dumps(payload, ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -249,5 +343,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print("Ghar Presence chal raha hai: http://localhost:8000", flush=True)
     print("Band karne ke liye Ctrl+C dabao.", flush=True)
+    threading.Thread(target=motion_loop, daemon=True).start()
     threading.Thread(target=scanner_loop, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

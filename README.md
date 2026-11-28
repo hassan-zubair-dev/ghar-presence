@@ -21,6 +21,7 @@
 |---|---|
 | 🏠 | Laptop se ghar ke WiFi pe connected phone check karta hai |
 | ✅ | Batata hai **kaun ghar pe hai** — naam ke saath |
+| 🚶 | **Motion detection** — laptop wale kamre me koi hil raha hai to dashboard pe dikhata hai |
 | 🔄 | Har 60 second me khud check karta hai |
 | 🌐 | Dashboard browser me: `http://localhost:8000` |
 
